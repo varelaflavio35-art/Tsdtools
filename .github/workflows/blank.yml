@@ -1,0 +1,37 @@
+name: Criar TSDTOOLS para Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar arquivos
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Extrair programa
+        shell: powershell
+        run: |
+          Expand-Archive -Path TSDTOOLS_Windows.zip -DestinationPath programa -Force
+          $arquivo = Get-ChildItem programa -Filter TSDTOOLS.py -Recurse | Select-Object -First 1
+          if (-not $arquivo) { throw "TSDTOOLS.py não encontrado no ZIP" }
+          "ARQUIVO=$($arquivo.FullName)" >> $env:GITHUB_ENV
+
+      - name: Instalar PyInstaller
+        run: pip install pyinstaller
+
+      - name: Gerar EXE
+        run: pyinstaller --onefile --windowed --name TSDTOOLS "$env:ARQUIVO"
+
+      - name: Disponibilizar programa
+        uses: actions/upload-artifact@v4
+        with:
+          name: TSDTOOLS-Windows
+          path: dist/TSDTOOLS.exe
